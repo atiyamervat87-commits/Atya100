@@ -1,0 +1,19 @@
+@import "tailwindcss";
+
+.chat-toolbar {
+  direction: rtl;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+  padding: 6px;
+  position: static;
+}
+
+.chat-toolbar button {
+  flex-shrink: 0;
+  position: static;
+}

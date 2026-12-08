@@ -1,0 +1,6 @@
+{
+  "name": "المستشار عطيه الهلباوي | فرسان العدالة",
+  "description": "المنصة الملكية الذكية لإدارة المحاماة والقضايا والمستندات والجلسات والمصروفات والتقارير والمذكرات",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
