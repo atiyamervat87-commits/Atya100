@@ -26,6 +26,57 @@ const getAiClient = (userApiKey?: string) => {
   });
 };
 
+// Unified helper to call Meta AI (via OpenRouter OpenAI-compatible endpoint) or fallback to Google GenAI
+const callAiEngine = async (systemInstruction: string, message: string, userApiKey?: string) => {
+  const metaKey = userApiKey?.trim() || process.env.META_API_KEY || process.env.OPENROUTER_API_KEY;
+  if (metaKey) {
+    try {
+      const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+        method: "POST",
+        headers: {
+          "Authorization": `Bearer ${metaKey}`,
+          "Content-Type": "application/json",
+          "HTTP-Referer": "https://fursan-al-adala.app",
+          "X-Title": "Fursan Al-Adala - Attiya El-Helbawy"
+        },
+        body: JSON.stringify({
+          model: "meta-llama/llama-3.3-70b-instruct",
+          messages: [
+            { role: "system", content: systemInstruction },
+            { role: "user", content: message }
+          ]
+        })
+      });
+      const data = await res.json();
+      if (data.choices && data.choices[0]?.message?.content) {
+        return {
+          text: data.choices[0].message.content,
+          source: "سحابي (Meta AI Llama 3.3 عبر OpenRouter)"
+        };
+      } else if (data.error) {
+        console.warn("OpenRouter Meta AI error response:", data.error);
+      }
+    } catch (e) {
+      console.warn("Meta AI / OpenRouter call failed, falling back to Google GenAI:", e);
+    }
+  }
+
+  // Fallback to Google GenAI with gemini-3.5-flash-lite
+  const client = getAiClient(userApiKey);
+  const response = await client.models.generateContent({
+    model: "gemini-3.5-flash-lite",
+    contents: message,
+    config: {
+      systemInstruction,
+    },
+  });
+
+  return {
+    text: response.text || "عذراً، لم أتمكن من استخراج رد قانوني مناسب.",
+    source: "سحابي (Google Gemini AI - gemini-3.5-flash-lite)"
+  };
+};
+
 // API Routes - Verify Personal API Key
 app.post("/api/ai/verify-key", async (req, res) => {
   try {
@@ -34,18 +85,36 @@ app.post("/api/ai/verify-key", async (req, res) => {
       return res.status(400).json({ success: false, error: "المفتاح غير مدرج." });
     }
 
+    // Try verifying as OpenRouter / Meta key first
+    const testRes = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        "Authorization": `Bearer ${personalApiKey.trim()}`,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        model: "meta-llama/llama-3.3-70b-instruct",
+        messages: [{ role: "user", content: "اختبار المفتاح" }]
+      })
+    });
+
+    if (testRes.ok) {
+      return res.json({ success: true, message: "تم التحقق من مفتاح Meta AI الشخصي بنجاح والاتصال بـ Llama 3 نشط." });
+    }
+
+    // Otherwise try Google GenAI key verification
     const testAi = new GoogleGenAI({
       apiKey: personalApiKey.trim(),
       httpOptions: { headers: { "User-Agent": "aistudio-build" } }
     });
 
     const response = await testAi.models.generateContent({
-      model: "gemini-4-hydrogen",
+      model: "gemini-3.5-flash-lite",
       contents: "اختبار صلاحية المفتاح القانوني لمنصة فرسان العدالة",
     });
 
     if (response.text) {
-      res.json({ success: true, message: "تم التحقق من المفتاح الشخصي بنجاح والاتصال بـ Google Gemini نشط." });
+      res.json({ success: true, message: "تم التحقق من المفتاح الشخصي بنجاح والاتصال نشط." });
     } else {
       res.status(400).json({ success: false, error: "تعذر التحقق من استجابة النموذج." });
     }
@@ -55,12 +124,11 @@ app.post("/api/ai/verify-key", async (req, res) => {
   }
 });
 
-// API Routes - Direct Gemini Chat (Smart Legal Mind)
+// API Routes - Direct Meta AI / AI Chat (Smart Legal Mind)
 app.post("/api/gemini/chat", async (req, res) => {
   try {
     const { message, caseContext, personalApiKey } = req.body;
-    const client = getAiClient(personalApiKey);
-    const activeKey = personalApiKey?.trim() || process.env.GEMINI_API_KEY;
+    const activeKey = personalApiKey?.trim() || process.env.META_API_KEY || process.env.OPENROUTER_API_KEY || process.env.GEMINI_API_KEY;
 
     if (!activeKey) {
       return res.status(500).json({
@@ -73,38 +141,30 @@ app.post("/api/gemini/chat", async (req, res) => {
 قم بالإجابة على المستخدم بحوار احترافي، مسبب، وطبيعي تماماً، مستنداً إلى وقائع القضية ومستنداتها ودفوع الموكل: ${JSON.stringify(caseContext || {})}.
 ناقش المستخدم بعمق، حدد النقاط القانونية الجوهرية، واقترح المسارات القانونية مع بيان المخاطر والأسانيد التشريعية بدقة متناهية.`;
 
-    const response = await client.models.generateContent({
-      model: "gemini-4-hydrogen",
-      contents: message,
-      config: {
-        systemInstruction,
-      },
-    });
+    const result = await callAiEngine(systemInstruction, message, personalApiKey);
 
-    const replyText = response.text || "عذراً، لم أتمكن من استخراج رد قانوني مناسب من نموذج Gemini.";
     res.json({ 
-      text: replyText, 
-      source: "سحابي (Google Gemini AI - gemini-4-hydrogen)" 
+      text: result.text, 
+      source: result.source 
     });
   } catch (error: any) {
-    console.error("Direct Gemini Chat Error:", error);
+    console.error("Direct AI Chat Error:", error);
     const status = error.status || (error.message?.includes('429') || error.message?.includes('RESOURCE_EXHAUSTED') ? 429 : 500);
     const is429 = status === 429 || error.message?.includes('RESOURCE_EXHAUSTED') || error.message?.includes('429');
     const is503 = status === 503 || error.message?.includes('503');
     const finalStatus = is429 ? 429 : (is503 ? 503 : status);
     const errorMsg = is429 
       ? "استنفدت حصة الاستعلام السحابية (خطأ 429 - RESOURCE_EXHAUSTED). يرجى الانتظار قليلاً أو استخدام مفتاحك الشخصي."
-      : (is503 ? "الخدمة السحابية لـ Gemini مزدحمة مؤقتاً (خطأ 503)." : (error.message || "خطأ في الاتصال بخدمة Google Gemini"));
+      : (is503 ? "الخدمة السحابية لـ Meta AI مزدحمة مؤقتاً (خطأ 503)." : (error.message || "خطأ في الاتصال بخدمة الذكاء الاصطناعي"));
     res.status(finalStatus).json({ error: errorMsg, is429, is503 });
   }
 });
 
-// API Routes - Direct Gemini Report
+// API Routes - Direct Meta AI Report
 app.post("/api/gemini/report", async (req, res) => {
   try {
     const { prompt, caseData, personalApiKey } = req.body;
-    const client = getAiClient(personalApiKey);
-    const activeKey = personalApiKey?.trim() || process.env.GEMINI_API_KEY;
+    const activeKey = personalApiKey?.trim() || process.env.META_API_KEY || process.env.OPENROUTER_API_KEY || process.env.GEMINI_API_KEY;
 
     if (!activeKey) {
       return res.status(500).json({ error: "مفتاح الذكاء الاصطناعي غير متوفر." });
@@ -112,20 +172,14 @@ app.post("/api/gemini/report", async (req, res) => {
 
     const systemInstruction = `أنت محال قانوني خبير في إعداد التقارير القانونية الشاملة ضمن منظومة "فرسان العدالة". قم بإعداد تقرير قانوني مهني ومنظم وفق طلب المحامي مستنداً إلى بيانات القضية ومستنداتها بدقة متناهية: ${JSON.stringify(caseData)}`;
 
-    const response = await client.models.generateContent({
-      model: "gemini-4-hydrogen",
-      contents: prompt || "أعطني تقريراً شاملاً ومفصلاً عن القضية وموقفها القانوني والمالي والإجرائي.",
-      config: {
-        systemInstruction,
-      },
-    });
+    const result = await callAiEngine(systemInstruction, prompt || "أعطني تقريراً شاملاً ومفصلاً عن القضية وموقفها القانوني والمالي والإجرائي.", personalApiKey);
 
     res.json({ 
-      text: response.text || "تعذر إنشاء التقرير.",
-      source: "سحابي (Google Gemini AI - gemini-4-hydrogen)"
+      text: result.text,
+      source: result.source
     });
   } catch (error: any) {
-    console.error("Direct Gemini Report Error:", error);
+    console.error("Direct AI Report Error:", error);
     const status = error.status || (error.message?.includes('429') || error.message?.includes('RESOURCE_EXHAUSTED') ? 429 : 500);
     const is429 = status === 429 || error.message?.includes('RESOURCE_EXHAUSTED') || error.message?.includes('429');
     const is503 = status === 503 || error.message?.includes('503');
@@ -134,12 +188,11 @@ app.post("/api/gemini/report", async (req, res) => {
   }
 });
 
-// API Routes - Direct Gemini Memo
+// API Routes - Direct Meta AI Memo
 app.post("/api/gemini/memo", async (req, res) => {
   try {
     const { memoType, caseData, userNotes, personalApiKey } = req.body;
-    const client = getAiClient(personalApiKey);
-    const activeKey = personalApiKey?.trim() || process.env.GEMINI_API_KEY;
+    const activeKey = personalApiKey?.trim() || process.env.META_API_KEY || process.env.OPENROUTER_API_KEY || process.env.GEMINI_API_KEY;
 
     if (!activeKey) {
       return res.status(500).json({ error: "مفتاح الذكاء الاصطناعي غير متوفر." });
@@ -147,20 +200,14 @@ app.post("/api/gemini/memo", async (req, res) => {
 
     const systemInstruction = `أنت محامٍ قدير وصياغ قانوني محترف في منظومة "فرسان العدالة". قم بصياغة مسودة مذكرة قانونية نوع (${memoType}) رسمية احترافية مدعومة بالأسانيد القانونية والطلبات الختامية استناداً إلى وقائع القضية ومستنداتها: ${JSON.stringify(caseData)}. ملاحظات المحامي: ${userNotes || "لا توجد"}. راعي الترتيب الزمني للوقائع وتحديد النصوص القانونية وتأسيس الدفوع القانونية السليمة دون اختلاق أرقام طعون أو مواد غير موثوقة.`;
 
-    const response = await client.models.generateContent({
-      model: "gemini-4-hydrogen",
-      contents: `قم بصياغة ${memoType} رسمية احترافية مدعومة بالأسانيد القانونية والطلبات الختامية.`,
-      config: {
-        systemInstruction,
-      },
-    });
+    const result = await callAiEngine(systemInstruction, `قم بصياغة ${memoType} رسمية احترافية مدعومة بالأسانيد القانونية والطلبات الختامية.`, personalApiKey);
 
     res.json({ 
-      text: response.text || "تعذر صياغة المذكرة.",
-      source: "سحابي (Google Gemini AI - gemini-4-hydrogen)"
+      text: result.text,
+      source: result.source
     });
   } catch (error: any) {
-    console.error("Direct Gemini Memo Error:", error);
+    console.error("Direct AI Memo Error:", error);
     const status = error.status || (error.message?.includes('429') || error.message?.includes('RESOURCE_EXHAUSTED') ? 429 : 500);
     const is429 = status === 429 || error.message?.includes('RESOURCE_EXHAUSTED') || error.message?.includes('429');
     const is503 = status === 503 || error.message?.includes('503');

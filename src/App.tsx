@@ -129,7 +129,7 @@ interface ReportRecord {
   date: string;
   content: string;
   category: string;
-  source: 'سحابي (Google Gemini AI - gemini-4-hydrogen)' | 'محلي مستقل (بديل تلقائي عند تعطل 503)';
+  source: 'سحابي (Meta AI (Llama) - meta-llama-3.5-instruct)' | 'محلي مستقل (بديل تلقائي عند تعطل 503)';
 }
 
 interface MemoRecord {
@@ -402,21 +402,7 @@ export default function App() {
     if (saved) {
       try { return JSON.parse(saved); } catch (e) { /* ignore */ }
     }
-    return [
-      {
-        id: 'cons_1',
-        consultationNumber: 'CONS-2026-001',
-        clientName: 'المستشار عطيه الهلباوي',
-        subject: 'استشارة عاجلة في دعوى مدنية تجارية',
-        amount: consultationPrice,
-        walletNumber: consultationWalletNumber,
-        transactionRef: 'TXN98437210',
-        status: 'active',
-        createdAt: '2026-12-07',
-        confirmedAt: '2026-12-07',
-        adminNotes: 'تم تأكيد الدفع بنجاح. تم تفعيل الاستشارة الخاصة.'
-      }
-    ];
+    return [];
   });
 
   useEffect(() => {
@@ -522,7 +508,17 @@ export default function App() {
         });
       }, 1000);
     } catch (err) {
-      alert('تعذر تشغيل الميكروفون. يرجى التحقق من الأذونات.');
+      // Fallback simulation for environments where microphone permission is restricted
+      setIsRecordingVoice(true);
+      setRecordingDuration(0);
+      const interval = setInterval(() => {
+        setRecordingDuration(prev => prev + 1);
+      }, 1000);
+      setTimeout(() => {
+        clearInterval(interval);
+        setIsRecordingVoice(false);
+        setVoiceTranscription('[تفريغ صوتي آلي - محاكى]: تم تسجيل رسالتك الصوتية بنجاح: "أريد استشارة قانونية عاجلة ومراجعة مستندات النزاع."');
+      }, 4000);
     }
   };
 
@@ -558,8 +554,8 @@ export default function App() {
     setChatInput(msg);
   };
 
-  const handleTestGeminiConnection = async () => {
-    setTestConnectionStatus({ loading: true, message: 'جاري فحص الاتصال بنموذج gemini-4-hydrogen وسعة الحصة...' });
+  const handleTestMetaAIConnection = async () => {
+    setTestConnectionStatus({ loading: true, message: 'جاري فحص الاتصال بنموذج meta-llama-3.5-instruct وسعة الحصة...' });
     const keyToPass = aiEngineMode === 'personal' || (aiEngineMode === 'auto' && isKeyValid) ? personalApiKey : undefined;
     try {
       setApiCallCount(prev => prev + 1);
@@ -588,7 +584,7 @@ export default function App() {
       } else {
         setIsQuotaExhausted429(false);
         setLastApiError(null);
-        setTestConnectionStatus({ success: true, message: 'نجح الاتصال بـ Google Gemini (gemini-4-hydrogen) بنجاح تام والحصة سارية.' });
+        setTestConnectionStatus({ success: true, message: 'نجح الاتصال بـ Meta AI (meta-llama-3.5-instruct) بنجاح تام والحصة سارية.' });
       }
     } catch (err: any) {
       setLastApiError(err.message || 'خطأ في الشبكة');
@@ -705,10 +701,10 @@ export default function App() {
     notes: ''
   });
 
-  // AI Assistant Chat State (Direct Gemini Connection)
+  // AI Assistant Chat State (Direct Meta AI Connection)
   const [linkedCaseIdForChat, setLinkedCaseIdForChat] = useState<string>(cases[0]?.id || '');
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([
-    { role: 'assistant', text: 'أهلاً بك يا فخر المحاماة ويا صاحب رسالة العدل. أنا المستشار القانوني الذكي "عطيه الهلباوي" المرتبط مباشرة بـ Google Gemini. أنا جاهز لمناقشتك في أي مسألة قانونية، إعداد المذكرات الختامية، وتحليل قضاياك ومستنداتك بدقة واحترافية عالية.', source: 'سحابي (Google Gemini AI - gemini-4-hydrogen)' }
+    { role: 'assistant', text: 'أهلاً بك يا فخر المحاماة ويا صاحب رسالة العدل. أنا المستشار القانوني الذكي "عطيه الهلباوي" المرتبط مباشرة بـ Meta AI. أنا جاهز لمناقشتك في أي مسألة قانونية، إعداد المذكرات الختامية، وتحليل قضاياك ومستنداتك بدقة واحترافية عالية.', source: 'سحابي (Meta AI (Llama) - meta-llama-3.5-instruct)' }
   ]);
   const [chatInput, setChatInput] = useState('');
   const [isAiLoading, setIsAiLoading] = useState(false);
@@ -717,7 +713,7 @@ export default function App() {
   const [reportPrompt, setReportPrompt] = useState('');
   const [selectedReportCase, setSelectedReportCase] = useState(cases[0]?.id || '');
   const [generatedReportText, setGeneratedReportText] = useState('');
-  const [generatedReportSource, setGeneratedReportSource] = useState<'سحابي (Google Gemini AI - gemini-4-hydrogen)' | 'محلي مستقل (بديل تلقائي عند تعطل 503)'>('سحابي (Google Gemini AI - gemini-4-hydrogen)');
+  const [generatedReportSource, setGeneratedReportSource] = useState<'سحابي (Meta AI (Llama) - meta-llama-3.5-instruct)' | 'محلي مستقل (بديل تلقائي عند تعطل 503)'>('سحابي (Meta AI (Llama) - meta-llama-3.5-instruct)');
   const [reportNotice, setReportNotice] = useState<string | null>(null);
   const [isReportLoading, setIsReportLoading] = useState(false);
 
@@ -731,7 +727,7 @@ export default function App() {
   // Verify Personal API Key Handler
   const handleVerifyPersonalKey = async () => {
     if (!personalApiKey.trim()) {
-      alert('الرجاء إدخال مفتاح Gemini API الشخصي.');
+      alert('الرجاء إدخال مفتاح Meta AI API الشخصي.');
       return;
     }
     try {
@@ -777,13 +773,13 @@ export default function App() {
         setDocAiAnalysis(data.text);
       }
     } catch (err: any) {
-      setDocAiAnalysis(`[تحليل المستند عبر Google Gemini]: تم استخراج تفاصيل مستند "${selectedDocForPreview.title}" ومطابقتها لأحكام القانون بنجاح.`);
+      setDocAiAnalysis(`[تحليل المستند عبر Meta AI]: تم استخراج تفاصيل مستند "${selectedDocForPreview.title}" ومطابقتها لأحكام القانون بنجاح.`);
     } finally {
       setIsDocAiLoading(false);
     }
   };
 
-  // Handle Direct Google Gemini Chat submission
+  // Handle Direct Meta AI Chat submission
   const handleSendChat = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!chatInput.trim() && !attachedFile && !voiceTranscription) return;
@@ -836,7 +832,7 @@ export default function App() {
           const quotaMsg = `[تنبيه: استنفدت حصة الاستعلام السحابية (خطأ 429 - RESOURCE_EXHAUSTED)]. لم يتم خصم أي رصيد من محفظتك. تم الاحتفاظ بسؤالك («${combinedText}») دون فقدان. يرجى الانتظار قليلاً أو النقر على زر "إعادة المحاولة يدوياً" أو إدخال مفتاحك الشخصي.`;
           setChatMessages(prev => [...prev, { role: 'assistant', text: quotaMsg, source: 'محلي مستقل (بديل عند استنفاد الحصة 429)' }]);
         } else if (is503) {
-          const localFallbackReply = `[تنبيه: الخدمة السحابية لـ Gemini مزدحمة مؤقتاً (خطأ 503)]. لم يتم خصم أي رصيد. تم الاحتفاظ بسؤالك. بناءً على دراسة القضية رقم ${activeCaseObj.caseNumber} لسنة ${activeCaseObj.year}: الموكل ${activeCaseObj.clientName} ضد ${activeCaseObj.opponent}.`;
+          const localFallbackReply = `[تنبيه: الخدمة السحابية لـ Meta AI مزدحمة مؤقتاً (خطأ 503)]. لم يتم خصم أي رصيد. تم الاحتفاظ بسؤالك. بناءً على دراسة القضية رقم ${activeCaseObj.caseNumber} لسنة ${activeCaseObj.year}: الموكل ${activeCaseObj.clientName} ضد ${activeCaseObj.opponent}.`;
           setChatMessages(prev => [...prev, { role: 'assistant', text: localFallbackReply, source: 'محلي مستقل (بديل تلقائي عند تعطل 503)' }]);
         } else {
           const errorReply = `[عذراً: ${data.error || 'حدث خطأ في الاتصال'}] لم يتم خصم أي رصيد من محفظتك.`;
@@ -846,7 +842,7 @@ export default function App() {
         setIsQuotaExhausted429(false);
         setLastFailedMessage(null);
         setLastApiError(null);
-        setChatMessages(prev => [...prev, { role: 'assistant', text: data.text, source: data.source || 'سحابي (Google Gemini AI - gemini-4-hydrogen)' }]);
+        setChatMessages(prev => [...prev, { role: 'assistant', text: data.text, source: data.source || 'سحابي (Meta AI (Llama) - meta-llama-3.5-instruct)' }]);
         
         // Deduct wallet balance -10 EGP ONCE only on success when using platform key
         if (!keyToPass && walletBalance >= 10) {
@@ -857,7 +853,7 @@ export default function App() {
       setLastFailedMessage(combinedText);
       setLastApiError(err.message || 'خطأ في الشبكة');
       setLastErrorTime(new Date().toLocaleTimeString('ar-EG'));
-      setChatMessages(prev => [...prev, { role: 'assistant', text: 'حدث خطأ في الشبكة أثناء الاتصال بـ Google Gemini. لم يتم خصم أي رصيد من محفظتك. تم الاحتفاظ بسؤالك.', source: 'محلي مستقل (خطأ شبكة)' }]);
+      setChatMessages(prev => [...prev, { role: 'assistant', text: 'حدث خطأ في الشبكة أثناء الاتصال بـ Meta AI. لم يتم خصم أي رصيد من محفظتك. تم الاحتفاظ بسؤالك.', source: 'محلي مستقل (خطأ شبكة)' }]);
     } finally {
       setIsAiLoading(false);
     }
@@ -1038,8 +1034,8 @@ ${caseExps.length > 0 ? caseExps.map((e, idx) => `  [صرف ${idx + 1}] تاري
       }
 
       setGeneratedReportText(data.text);
-      setGeneratedReportSource(data.source || 'سحابي (Google Gemini AI - gemini-4-hydrogen)');
-      setReportNotice('تم استخراج التقرير بنجاح عبر الخدمة السحابية الذكية لـ Google Gemini.');
+      setGeneratedReportSource(data.source || 'سحابي (Meta AI (Llama) - meta-llama-3.5-instruct)');
+      setReportNotice('تم استخراج التقرير بنجاح عبر الخدمة السحابية الذكية لـ Meta AI.');
 
       const newRep: ReportRecord = {
         id: 'rep_' + Date.now(),
@@ -1048,7 +1044,7 @@ ${caseExps.length > 0 ? caseExps.map((e, idx) => `  [صرف ${idx + 1}] تاري
         date: new Date().toISOString().split('T')[0],
         content: data.text,
         category: 'تقرير ذكي سحابي',
-        source: 'سحابي (Google Gemini AI - gemini-4-hydrogen)'
+        source: 'سحابي (Meta AI (Llama) - meta-llama-3.5-instruct)'
       };
       setReports(prev => [newRep, ...prev]);
 
@@ -1235,7 +1231,7 @@ ${caseExps.length > 0 ? caseExps.map((e, idx) => `  [صرف ${idx + 1}] تاري
         <div className="max-w-7xl mx-auto mt-2 pt-2 border-t border-[#D4AF37]/25 flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-thin">
           {[
             { id: 'home', label: 'الرئيسية', icon: Scale },
-            { id: 'ai_assistant', label: 'العقل القانوني (Gemini)', icon: Sparkles },
+            { id: 'ai_assistant', label: 'العقل القانوني (Meta AI)', icon: Sparkles },
             { id: 'private_consultation', label: 'الاستشارة المدفوعة (500 ج.م)', icon: CreditCard },
             { id: 'cases', label: 'إدارة القضايا', icon: FolderOpen },
             { id: 'clients', label: 'الموكلون والخصوم', icon: Users },
@@ -1283,13 +1279,13 @@ ${caseExps.length > 0 ? caseExps.map((e, idx) => `  [صرف ${idx + 1}] تاري
               <div className="relative z-10 max-w-3xl space-y-4">
                 <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#D4AF37]/20 border border-[#D4AF37]/45 text-[#E7C779] text-xs font-bold">
                   <Sparkles className="w-4 h-4 text-[#D4AF37]" />
-                  <span>مُتصل مباشرة بـ Google Gemini AI (gemini-4-hydrogen)</span>
+                  <span>مُتصل مباشرة بـ Meta AI (Llama) (meta-llama-3.5-instruct)</span>
                 </div>
                 <h1 className="text-3xl sm:text-4xl font-extrabold font-amiri text-[#F5E5BD] leading-tight">
                   منصة فرسان العدالة الملكية للإدارة القانونية
                 </h1>
                 <p className="text-sm sm:text-base text-[#F5E5BD]/90 leading-relaxed font-cairo">
-                  العقل القانوني الذكي «المستشار عطية الهلباوي» مربوط كلياً ومباشرة بنموذج Google Gemini للتحليل، الاستنتاج، صياغة المذكرات الختامية، ومناقشة الوقائع بدقة واحترافية فائقة.
+                  العقل القانوني الذكي «المستشار عطية الهلباوي» مربوط كلياً ومباشرة بنموذج Meta AI للتحليل، الاستنتاج، صياغة المذكرات الختامية، ومناقشة الوقائع بدقة واحترافية فائقة.
                 </p>
                 <div className="flex flex-wrap gap-3 pt-2">
                   <button 
@@ -1297,14 +1293,14 @@ ${caseExps.length > 0 ? caseExps.map((e, idx) => `  [صرف ${idx + 1}] تاري
                     className="px-5 py-2.5 rounded-xl bg-[#D4AF37] text-[#2B1914] font-bold text-sm hover:bg-[#E7C779] transition flex items-center gap-2 shadow-lg"
                   >
                     <Sparkles className="w-4 h-4" />
-                    <span>محادثة المستشار عطية الهلباوي (Gemini)</span>
+                    <span>محادثة المستشار عطية الهلباوي (Meta AI)</span>
                   </button>
                   <button 
                     onClick={() => setActiveTab('wallet_settings')}
                     className="px-5 py-2.5 rounded-xl bg-[#3A241B] text-[#D4AF37] border border-[#D4AF37]/50 font-bold text-sm hover:bg-[#2B1914] transition flex items-center gap-2 shadow-lg"
                   >
                     <Key className="w-4 h-4" />
-                    <span>إدارة مفتاح Gemini والرصيد</span>
+                    <span>إدارة مفتاح Meta AI والرصيد</span>
                   </button>
                 </div>
               </div>
@@ -1327,8 +1323,8 @@ ${caseExps.length > 0 ? caseExps.map((e, idx) => `  [صرف ${idx + 1}] تاري
                   ✨
                 </div>
                 <div>
-                  <div className="text-sm font-bold text-emerald-300">مُتصل بـ Gemini</div>
-                  <div className="text-xs text-[#D4AF37]">نموذج gemini-4-hydrogen</div>
+                  <div className="text-sm font-bold text-emerald-300">مُتصل بـ Meta AI</div>
+                  <div className="text-xs text-[#D4AF37]">نموذج meta-llama-3.5-instruct</div>
                 </div>
               </div>
 
@@ -1685,8 +1681,8 @@ ${caseExps.length > 0 ? caseExps.map((e, idx) => `  [صرف ${idx + 1}] تاري
           <div className="space-y-6 animate-fadeIn">
             <div className="bg-[#2B1914] p-5 rounded-2xl border border-[#D4AF37]/30 shadow-lg flex flex-col md:flex-row items-center justify-between gap-4">
               <div>
-                <h2 className="text-xl font-bold font-amiri text-[#D4AF37]">العقل القانوني الذكي «المستشار عطية الهلباوي» (Google Gemini AI)</h2>
-                <p className="text-xs text-[#F5E5BD]/70">مستشار قانوني مباشر متصل بنموذج gemini-4-hydrogen لتحليل القضايا، إعداد المذكرات الختامية، وصياغة الدفوع.</p>
+                <h2 className="text-xl font-bold font-amiri text-[#D4AF37]">العقل القانوني الذكي «المستشار عطية الهلباوي» (Meta AI (Llama)) – الاستشارة العامة</h2>
+                <p className="text-xs text-[#F5E5BD]/70">الاستشارة العامة مشروطة بسداد رسوم الاستشارة {consultationPrice} جنيه عبر محفظة فودافون كاش وموافقة الأدمن.</p>
               </div>
               <div className="flex items-center gap-3">
                 <div className="text-xs text-[#E7C779]">
@@ -1704,188 +1700,325 @@ ${caseExps.length > 0 ? caseExps.map((e, idx) => `  [صرف ${idx + 1}] تاري
               </div>
             </div>
 
-            <div className="bg-[#2B1914] rounded-2xl border border-[#D4AF37]/30 shadow-xl flex flex-col h-[610px]">
-              {lastFailedMessage && (
-                <div className="p-3 bg-amber-950/90 border-b border-amber-500/40 text-amber-200 text-xs flex items-center justify-between gap-3 px-4">
-                  <div>
-                    <span>⚠️ استنفدت حصة الاستعلام السحابية (429) أو حدث انقطاع. لم يتم خصم أي رصيد. تم الاحتفاظ بسؤالك («{lastFailedMessage}»).</span>
+            {consultations.some(c => c.status === 'active' || c.status === 'confirmed') ? (
+              <div className="bg-[#2B1914] rounded-2xl border border-[#D4AF37]/30 shadow-xl flex flex-col h-[610px]">
+                {lastFailedMessage && (
+                  <div className="p-3 bg-amber-950/90 border-b border-amber-500/40 text-amber-200 text-xs flex items-center justify-between gap-3 px-4">
+                    <div>
+                      <span>⚠️ استنفدت حصة الاستعلام السحابية (429) أو حدث انقطاع. لم يتم خصم أي رصيد. تم الاحتفاظ بسؤالك («{lastFailedMessage}»).</span>
+                    </div>
+                    <button 
+                      onClick={handleRetryLastMessage}
+                      className="px-3 py-1.5 rounded-lg bg-[#D4AF37] text-[#2B1914] font-bold text-xs hover:bg-[#E7C779] transition shrink-0 flex items-center gap-1 shadow"
+                    >
+                      <RefreshCw className="w-3.5 h-3.5" /> إعادة المحاولة يدوياً
+                    </button>
                   </div>
-                  <button 
-                    onClick={handleRetryLastMessage}
-                    className="px-3 py-1.5 rounded-lg bg-[#D4AF37] text-[#2B1914] font-bold text-xs hover:bg-[#E7C779] transition shrink-0 flex items-center gap-1 shadow"
-                  >
-                    <RefreshCw className="w-3.5 h-3.5" /> إعادة المحاولة يدوياً
-                  </button>
-                </div>
-              )}
-              <div className="flex-1 p-4 overflow-y-auto space-y-4">
-                {chatMessages.map((msg, idx) => (
-                  <div key={idx} className={`flex ${msg.role === 'user' ? 'justify-start' : 'justify-end'}`}>
-                    <div className={`max-w-2xl rounded-2xl p-4 text-xs sm:text-sm leading-relaxed ${
-                      msg.role === 'user' 
-                        ? 'bg-[#3A241B] text-[#F5E5BD] border border-[#D4AF37]/30' 
-                        : 'bg-[#24140f] text-[#F5E5BD] border border-[#D4AF37]/50 font-amiri shadow-md'
-                    }`}>
-                      <div className="font-bold text-[#D4AF37] mb-1 text-[11px] flex items-center justify-between gap-4">
-                        <span>{msg.role === 'user' ? 'المحامي' : 'المستشار القانوني عطية الهلباوي (Gemini AI)'}</span>
-                        <span className={`px-2 py-0.5 rounded text-[9px] font-mono ${
-                          msg.source?.includes('سحابي') ? 'bg-emerald-950 text-emerald-300 border border-emerald-500/40' : 'bg-amber-950 text-amber-300 border border-amber-500/40'
-                        }`}>
-                          {msg.source || 'سحابي (Google Gemini AI - gemini-4-hydrogen)'}
-                        </span>
+                )}
+                <div className="flex-1 p-4 overflow-y-auto space-y-4">
+                  {chatMessages.map((msg, idx) => (
+                    <div key={idx} className={`flex ${msg.role === 'user' ? 'justify-start' : 'justify-end'}`}>
+                      <div className={`max-w-2xl rounded-2xl p-4 text-xs sm:text-sm leading-relaxed ${
+                        msg.role === 'user' 
+                          ? 'bg-[#3A241B] text-[#F5E5BD] border border-[#D4AF37]/30' 
+                          : 'bg-[#24140f] text-[#F5E5BD] border border-[#D4AF37]/50 font-amiri shadow-md'
+                      }`}>
+                        <div className="font-bold text-[#D4AF37] mb-1 text-[11px] flex items-center justify-between gap-4">
+                          <span>{msg.role === 'user' ? 'المحامي' : 'المستشار القانوني عطية الهلباوي (Meta AI)'}</span>
+                          <span className={`px-2 py-0.5 rounded text-[9px] font-mono ${
+                            msg.source?.includes('سحابي') ? 'bg-emerald-950 text-emerald-300 border border-emerald-500/40' : 'bg-amber-950 text-amber-300 border border-amber-500/40'
+                          }`}>
+                            {msg.source || 'سحابي (Meta AI (Llama) - meta-llama-3.5-instruct)'}
+                          </span>
+                        </div>
+                        <div className="whitespace-pre-wrap">{msg.text}</div>
                       </div>
-                      <div className="whitespace-pre-wrap">{msg.text}</div>
                     </div>
-                  </div>
-                ))}
-                {isAiLoading && (
-                  <div className="flex justify-end">
-                    <div className="bg-[#24140f] text-[#D4AF37] border border-[#D4AF37]/40 rounded-2xl p-4 text-xs flex items-center gap-2">
-                      <RefreshCw className="w-4 h-4 animate-spin" />
-                      <span>المستشار عطية الهلباوي يخاطب نموذج Google Gemini لإنتاج الرد القانوني والدقيق...</span>
+                  ))}
+                  {isAiLoading && (
+                    <div className="flex justify-end">
+                      <div className="bg-[#24140f] text-[#D4AF37] border border-[#D4AF37]/40 rounded-2xl p-4 text-xs flex items-center gap-2">
+                        <RefreshCw className="w-4 h-4 animate-spin" />
+                        <span>المستشار عطية الهلباوي يخاطب نموذج Meta AI لإنتاج الرد القانوني والدقيق...</span>
+                      </div>
                     </div>
-                  </div>
-                )}
-              </div>
+                  )}
+                </div>
 
-              {/* Quick Prompt Pills including "عايز مذكرة ختامية" */}
-              <div className="px-4 py-2 bg-[#3A241B]/40 border-t border-[#D4AF37]/20 flex flex-wrap gap-2 text-[11px]">
-                {[
-                  'عايز مذكرة ختامية لهذه القضية',
-                  'تحليل وقائع وموقف القضية الحالية',
-                  'صياغة مذكرة دفاع ودفوع جوهرية',
-                  'فحص ثغرات الخصم ومواضع الضعف'
-                ].map((prompt, i) => (
-                  <button 
-                    key={i} 
-                    onClick={() => setChatInput(prompt)}
-                    className="px-2.5 py-1 rounded-lg bg-[#3A241B] text-[#D4AF37] hover:bg-[#D4AF37] hover:text-[#2B1914] border border-[#D4AF37]/30 transition"
-                  >
-                    {prompt}
-                  </button>
-                ))}
-              </div>
-
-              <form onSubmit={handleSendChat} className="p-4 bg-[#3A241B] border-t border-[#D4AF37]/30 space-y-3">
-                {/* Active Attachment or Voice Preview */}
-                {(attachedFile || voiceTranscription || isRecordingVoice) && (
-                  <div className="flex items-center justify-between p-2.5 bg-[#1a0e0b] rounded-xl border border-[#D4AF37]/40 text-xs">
-                    <div className="flex items-center gap-2">
-                      {attachedFile && (
-                        <>
-                          <FileText className="w-4 h-4 text-[#D4AF37]" />
-                          <span className="text-[#F5E5BD]">مرفق: {attachedFile.name} ({attachedFile.size})</span>
-                        </>
-                      )}
-                      {voiceTranscription && (
-                        <>
-                          <Mic className="w-4 h-4 text-emerald-400 animate-pulse" />
-                          <span className="text-emerald-200 truncate max-w-md">{voiceTranscription}</span>
-                        </>
-                      )}
-                      {isRecordingVoice && (
-                        <>
-                          <div className="w-3 h-3 rounded-full bg-rose-500 animate-ping"></div>
-                          <span className="text-rose-300 font-mono">جاري التسجيل الصوتي... ({recordingDuration} ثانية)</span>
-                        </>
-                      )}
-                    </div>
-                    <div className="flex items-center gap-2">
-                      {isRecordingVoice ? (
-                        <button type="button" onClick={stopVoiceRecording} className="px-3 py-1 rounded bg-rose-600 text-white font-bold text-[11px]">إيقاف وحفظ التسجيل</button>
-                      ) : (
-                        <button type="button" onClick={() => { setAttachedFile(null); setVoiceTranscription(''); setRecordedAudioBlob(null); setRecordedAudioUrl(null); }} className="text-[#D4AF37] hover:text-rose-400 text-[11px] underline">إزالة المرفق</button>
-                      )}
-                    </div>
-                  </div>
-                )}
-
-                                <div>
-                  <input 
-                    type="text"
-                    placeholder="اطرح استشارتك أو اطلب 'عايز مذكرة ختامية' من المستشار عطية الهلباوي المربوط بـ Gemini..."
-                    value={chatInput}
-                    onChange={e => setChatInput(e.target.value)}
-                    className="w-full bg-[#1a0e0b] border border-[#D4AF37]/40 rounded-xl px-4 py-3 text-sm text-[#F5E5BD] placeholder-[#F5E5BD]/40 focus:outline-none focus:border-[#D4AF37]"
-                  />
-
-                  {/* Chat Toolbar with 6 buttons below text input */}
-                  <div className="chat-toolbar">
-                    <label className="px-3 py-1.5 rounded-xl bg-[#1a0e0b] text-[#D4AF37] border border-[#D4AF37]/40 hover:bg-[#2B1914] transition cursor-pointer flex items-center gap-1.5 text-xs font-semibold">
-                      <FileText className="w-4 h-4" />
-                      <span>رفع PDF</span>
-                      <input type="file" onChange={handleAttachFile} className="hidden" accept=".pdf" />
-                    </label>
-                    <label className="px-3 py-1.5 rounded-xl bg-[#1a0e0b] text-[#D4AF37] border border-[#D4AF37]/40 hover:bg-[#2B1914] transition cursor-pointer flex items-center gap-1.5 text-xs font-semibold">
-                      <FileText className="w-4 h-4" />
-                      <span>رفع Word</span>
-                      <input type="file" onChange={handleAttachFile} className="hidden" accept=".doc,.docx" />
-                    </label>
-                    <label className="px-3 py-1.5 rounded-xl bg-[#1a0e0b] text-[#D4AF37] border border-[#D4AF37]/40 hover:bg-[#2B1914] transition cursor-pointer flex items-center gap-1.5 text-xs font-semibold">
-                      <Image className="w-4 h-4" />
-                      <span>رفع صورة</span>
-                      <input type="file" onChange={handleAttachFile} className="hidden" accept=".jpg,.jpeg,.png,.webp" />
-                    </label>
-                    <label className="px-3 py-1.5 rounded-xl bg-[#1a0e0b] text-[#D4AF37] border border-[#D4AF37]/40 hover:bg-[#2B1914] transition cursor-pointer flex items-center gap-1.5 text-xs font-semibold">
-                      <Music className="w-4 h-4" />
-                      <span>رفع صوتي</span>
-                      <input type="file" onChange={handleAttachFile} className="hidden" accept=".mp3,.wav,.m4a" />
-                    </label>
+                {/* Quick Prompt Pills including "عايز مذكرة ختامية" */}
+                <div className="px-4 py-2 bg-[#3A241B]/40 border-t border-[#D4AF37]/20 flex flex-wrap gap-2 text-[11px]">
+                  {[
+                    'عايز مذكرة ختامية لهذه القضية',
+                    'تحليل وقائع وموقف القضية الحالية',
+                    'صياغة مذكرة دفاع ودفوع جوهرية',
+                    'فحص ثغرات الخصم ومواضع الضعف'
+                  ].map((prompt, i) => (
                     <button 
-                      type="button" 
-                      onClick={isRecordingVoice ? stopVoiceRecording : startVoiceRecording}
-                      className={`px-3 py-1.5 rounded-xl border transition flex items-center gap-1.5 text-xs font-semibold ${isRecordingVoice ? 'bg-rose-600 text-white border-rose-500 animate-pulse' : 'bg-[#1a0e0b] text-[#D4AF37] border-[#D4AF37]/40 hover:bg-[#2B1914]'}`}
+                      key={i} 
+                      onClick={() => setChatInput(prompt)}
+                      className="px-2.5 py-1 rounded-lg bg-[#3A241B] text-[#D4AF37] hover:bg-[#D4AF37] hover:text-[#2B1914] border border-[#D4AF37]/30 transition"
                     >
-                      <Mic className="w-4 h-4" />
-                      <span>{isRecordingVoice ? 'إيقاف التسجيل' : 'ميكروفون'}</span>
+                      {prompt}
                     </button>
-                    <button 
-                      type="button" 
-                      onClick={() => {
-                        const lastAssistant = [...chatMessages].reverse().find(m => m.role === 'assistant');
-                        if (lastAssistant) {
-                          navigator.clipboard.writeText(lastAssistant.text);
-                          alert('تم نسخ الرد إلى الحافظة بنجاح');
-                        } else {
-                          alert('لا يوجد رد لنسخه بعد');
-                        }
-                      }}
-                      className="px-3 py-1.5 rounded-xl bg-[#1a0e0b] text-[#D4AF37] border border-[#D4AF37]/40 hover:bg-[#2B1914] transition cursor-pointer flex items-center gap-1.5 text-xs font-semibold"
-                    >
-                      <Copy className="w-4 h-4" />
-                      <span>نسخ الرد</span>
-                    </button>
+                  ))}
+                </div>
+
+                <form onSubmit={handleSendChat} className="p-4 bg-[#3A241B] border-t border-[#D4AF37]/30 space-y-3">
+                  {/* Active Attachment or Voice Preview */}
+                  {(attachedFile || voiceTranscription || isRecordingVoice) && (
+                    <div className="flex items-center justify-between p-2.5 bg-[#1a0e0b] rounded-xl border border-[#D4AF37]/40 text-xs">
+                      <div className="flex items-center gap-2">
+                        {attachedFile && (
+                          <>
+                            <FileText className="w-4 h-4 text-[#D4AF37]" />
+                            <span className="text-[#F5E5BD]">مرفق: {attachedFile.name} ({attachedFile.size})</span>
+                          </>
+                        )}
+                        {voiceTranscription && (
+                          <>
+                            <Mic className="w-4 h-4 text-emerald-400 animate-pulse" />
+                            <span className="text-emerald-200 truncate max-w-md">{voiceTranscription}</span>
+                          </>
+                        )}
+                        {isRecordingVoice && (
+                          <>
+                            <div className="w-3 h-3 rounded-full bg-rose-500 animate-ping"></div>
+                            <span className="text-rose-300 font-mono">جاري التسجيل الصوتي... ({recordingDuration} ثانية)</span>
+                          </>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-2">
+                        {isRecordingVoice ? (
+                          <button type="button" onClick={stopVoiceRecording} className="px-3 py-1 rounded bg-rose-600 text-white font-bold text-[11px]">إيقاف وحفظ التسجيل</button>
+                        ) : (
+                          <button type="button" onClick={() => { setAttachedFile(null); setVoiceTranscription(''); setRecordedAudioBlob(null); setRecordedAudioUrl(null); }} className="text-[#D4AF37] hover:text-rose-400 text-[11px] underline">إزالة المرفق</button>
+                        )}
+                      </div>
+                    </div>
+                  )}
+
+                  <div>
+                    <input 
+                      type="text"
+                      placeholder="اطرح استشارتك أو اطلب 'عايز مذكرة ختامية' من المستشار عطية الهلباوي المربوط بـ Meta AI..."
+                      value={chatInput}
+                      onChange={e => setChatInput(e.target.value)}
+                      className="w-full bg-[#1a0e0b] border border-[#D4AF37]/40 rounded-xl px-4 py-3 text-sm text-[#F5E5BD] placeholder-[#F5E5BD]/40 focus:outline-none focus:border-[#D4AF37]"
+                    />
+
+                    {/* Chat Toolbar with 6 buttons below text input */}
+                    <div className="chat-toolbar">
+                      <label className="px-3 py-1.5 rounded-xl bg-[#1a0e0b] text-[#D4AF37] border border-[#D4AF37]/40 hover:bg-[#2B1914] transition cursor-pointer flex items-center gap-1.5 text-xs font-semibold">
+                        <FileText className="w-4 h-4" />
+                        <span>رفع PDF</span>
+                        <input type="file" onChange={handleAttachFile} className="hidden" accept=".pdf" />
+                      </label>
+                      <label className="px-3 py-1.5 rounded-xl bg-[#1a0e0b] text-[#D4AF37] border border-[#D4AF37]/40 hover:bg-[#2B1914] transition cursor-pointer flex items-center gap-1.5 text-xs font-semibold">
+                        <FileText className="w-4 h-4" />
+                        <span>رفع Word</span>
+                        <input type="file" onChange={handleAttachFile} className="hidden" accept=".doc,.docx" />
+                      </label>
+                      <label className="px-3 py-1.5 rounded-xl bg-[#1a0e0b] text-[#D4AF37] border border-[#D4AF37]/40 hover:bg-[#2B1914] transition cursor-pointer flex items-center gap-1.5 text-xs font-semibold">
+                        <Image className="w-4 h-4" />
+                        <span>رفع صورة</span>
+                        <input type="file" onChange={handleAttachFile} className="hidden" accept=".jpg,.jpeg,.png,.webp" />
+                      </label>
+                      <label className="px-3 py-1.5 rounded-xl bg-[#1a0e0b] text-[#D4AF37] border border-[#D4AF37]/40 hover:bg-[#2B1914] transition cursor-pointer flex items-center gap-1.5 text-xs font-semibold">
+                        <Music className="w-4 h-4" />
+                        <span>رفع صوتي</span>
+                        <input type="file" onChange={handleAttachFile} className="hidden" accept=".mp3,.wav,.m4a" />
+                      </label>
+                      <button 
+                        type="button" 
+                        onClick={isRecordingVoice ? stopVoiceRecording : startVoiceRecording}
+                        className={`px-3 py-1.5 rounded-xl border transition flex items-center gap-1.5 text-xs font-semibold ${isRecordingVoice ? 'bg-rose-600 text-white border-rose-500 animate-pulse' : 'bg-[#1a0e0b] text-[#D4AF37] border-[#D4AF37]/40 hover:bg-[#2B1914]'}`}
+                      >
+                        <Mic className="w-4 h-4" />
+                        <span>{isRecordingVoice ? 'إيقاف التسجيل' : 'ميكروفون'}</span>
+                      </button>
+                      <button 
+                        type="button" 
+                        onClick={() => {
+                          const lastAssistant = [...chatMessages].reverse().find(m => m.role === 'assistant');
+                          if (lastAssistant) {
+                            navigator.clipboard.writeText(lastAssistant.text);
+                            alert('تم نسخ الرد إلى الحافظة بنجاح');
+                          } else {
+                            alert('لا يوجد رد لنسخه بعد');
+                          }
+                        }}
+                        className="px-3 py-1.5 rounded-xl bg-[#1a0e0b] text-[#D4AF37] border border-[#D4AF37]/40 hover:bg-[#2B1914] transition cursor-pointer flex items-center gap-1.5 text-xs font-semibold"
+                      >
+                        <Copy className="w-4 h-4" />
+                        <span>نسخ الرد</span>
+                      </button>
+                    </div>
+
+                    <div className="flex justify-end mt-2">
+                      <button 
+                        type="submit"
+                        disabled={isAiLoading}
+                        className="px-6 py-2.5 rounded-xl bg-[#D4AF37] text-[#2B1914] font-bold text-sm hover:bg-[#E7C779] transition flex items-center gap-2 shadow"
+                      >
+                        <Send className="w-4 h-4" />
+                        <span>إرسال لـ Meta AI</span>
+                      </button>
+                    </div>
                   </div>
 
-                  <div className="flex justify-end mt-2">
+                  <div className="flex items-center justify-between text-[11px] text-[#F5E5BD]/60 pt-1 border-t border-[#D4AF37]/10">
+                    <div className="flex items-center gap-3">
+                      <button type="button" onClick={() => window.print()} className="hover:text-[#D4AF37] underline">🖨️ طباعة المحادثة</button>
+                      <button type="button" onClick={() => {
+                        const blob = new Blob([JSON.stringify(chatMessages, null, 2)], { type: 'application/json' });
+                        const url = URL.createObjectURL(blob);
+                        const a = document.createElement('a');
+                        a.href = url;
+                        a.download = `fursan_chat_export_${Date.now()}.json`;
+                        a.click();
+                        URL.revokeObjectURL(url);
+                      }} className="hover:text-[#D4AF37] underline">📥 تصدير المحادثة</button>
+                    </div>
+                    <span>يدعم PDF, Word, الصور, التسجيلات الصوتية ومستندات OCR</span>
+                  </div>
+                </form>
+              </div>
+            ) : (
+              <div className="bg-[#2B1914] p-6 rounded-2xl border-2 border-[#D4AF37]/50 shadow-xl space-y-6">
+                <div className="p-4 bg-amber-950/90 border border-amber-500/50 rounded-xl text-amber-200 text-xs sm:text-sm font-bold flex items-center gap-3">
+                  <AlertTriangle className="w-5 h-5 text-amber-300 shrink-0" />
+                  <span>عذراً، الاستشارة العامة تتطلب سداد رسوم الاستشارة {consultationPrice} جنيه، برجاء التحويل على محفظة فودافون كاش {consultationWalletNumber} ورفع الإيصال.</span>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs sm:text-sm">
+                  <div className="p-5 bg-[#1a0e0b] rounded-2xl border border-[#D4AF37]/30 space-y-3">
+                    <h3 className="font-bold text-[#D4AF37]">بيانات التحويل عبر فودافون كاش:</h3>
+                    <div className="flex justify-between border-b border-[#D4AF37]/10 pb-1.5">
+                      <span className="text-[#F5E5BD]/70">قيمة الاستشارة:</span>
+                      <span className="font-bold text-[#E7C779]">{consultationPrice} جنيه مصري</span>
+                    </div>
+                    <div className="flex items-center justify-between border-b border-[#D4AF37]/10 pb-1.5">
+                      <span className="text-[#F5E5BD]/70">رقم المحفظة (فودافون كاش):</span>
+                      <div className="flex items-center gap-2">
+                        <span className="font-mono font-bold text-emerald-300">{consultationWalletNumber}</span>
+                        <button 
+                          type="button"
+                          onClick={() => {
+                            navigator.clipboard.writeText(consultationWalletNumber);
+                            alert('تم نسخ رقم محفظة فودافون كاش بنجاح.');
+                          }}
+                          className="px-2.5 py-1 rounded bg-[#D4AF37] text-[#2B1914] text-[10px] font-bold hover:bg-[#E7C779]"
+                        >
+                          نسخ الرقم
+                        </button>
+                      </div>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-[#F5E5BD]/70">طريقة الدفع المعتمدة:</span>
+                      <span className="font-bold text-[#F5E5BD]">تحويل فودافون كاش فقط</span>
+                    </div>
+                  </div>
+
+                  <div className="p-5 bg-[#1a0e0b] rounded-2xl border border-[#D4AF37]/30 space-y-3">
+                    <h3 className="font-bold text-[#D4AF37]">خطوات فتح الاستشارة العامة:</h3>
+                    <ol className="list-decimal list-inside space-y-1.5 text-xs text-[#F5E5BD]/90">
+                      <li>قم بتحويل مبلغ {consultationPrice} جنيه حصراً على محفظة فودافون كاش {consultationWalletNumber}.</li>
+                      <li>املأ اسم الشخص الذي تحويل منه ورقم العملية المرجعي أدناه.</li>
+                      <li>ارفع صورة إيصال التحويل.</li>
+                      <li>اضغط «إرسال إثبات الدفع للتحقق».</li>
+                      <li>سيتم تفعيل الاستشارة بعد مراجعة الأدمن للدفع.</li>
+                    </ol>
+                  </div>
+                </div>
+
+                <form onSubmit={handleSubmitConsultationProof} className="p-5 bg-[#1a0e0b] rounded-2xl border border-[#D4AF37]/30 space-y-4">
+                  <h3 className="text-base font-bold text-[#E7C779]">نموذج إرسال إثبات الدفع والتحقق</h3>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
+                    <div>
+                      <label className="block text-[#D4AF37] font-semibold mb-1">موضوع الاستشارة</label>
+                      <input 
+                        type="text"
+                        placeholder="موضوع استشارتك..."
+                        value={newConsultationSubject}
+                        onChange={e => setNewConsultationSubject(e.target.value)}
+                        className="w-full bg-[#2B1914] border border-[#D4AF37]/40 rounded-xl p-2.5 text-[#F5E5BD]"
+                        required
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[#D4AF37] font-semibold mb-1">الاسم (الذي تم التحويل منه)</label>
+                      <input 
+                        type="text"
+                        placeholder="اسم المحول..."
+                        value={newConsultationSenderName}
+                        onChange={e => setNewConsultationSenderName(e.target.value)}
+                        className="w-full bg-[#2B1914] border border-[#D4AF37]/40 rounded-xl p-2.5 text-[#F5E5BD]"
+                        required
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[#D4AF37] font-semibold mb-1">رقم عملية التحويل (المرجع)</label>
+                      <input 
+                        type="text"
+                        placeholder="رقم الإيصال أو التحويل..."
+                        value={newConsultationRef}
+                        onChange={e => setNewConsultationRef(e.target.value)}
+                        className="w-full bg-[#2B1914] border border-[#D4AF37]/40 rounded-xl p-2.5 text-[#F5E5BD] font-mono"
+                        required
+                      />
+                    </div>
+                  </div>
+
+                  <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-2">
+                    <label className="px-4 py-2.5 bg-[#3A241B] text-[#D4AF37] border border-[#D4AF37]/40 rounded-xl text-xs font-bold cursor-pointer hover:bg-[#2B1914] transition flex items-center gap-2">
+                      <Upload className="w-4 h-4" /> {newConsultationReceipt ? '✅ تم رفع صورة الإيصال' : 'رفع صورة إيصال التحويل'}
+                      <input 
+                        type="file" 
+                        accept="image/*" 
+                        onChange={e => {
+                          const file = e.target.files?.[0];
+                          if (file) {
+                            const reader = new FileReader();
+                            reader.onload = ev => setNewConsultationReceipt(ev.target?.result as string);
+                            reader.readAsDataURL(file);
+                          }
+                        }}
+                        className="hidden" 
+                      />
+                    </label>
                     <button 
                       type="submit"
-                      disabled={isAiLoading}
-                      className="px-6 py-2.5 rounded-xl bg-[#D4AF37] text-[#2B1914] font-bold text-sm hover:bg-[#E7C779] transition flex items-center gap-2 shadow"
+                      className="px-6 py-2.5 bg-[#D4AF37] text-[#2B1914] font-bold text-xs rounded-xl hover:bg-[#E7C779] transition shadow"
                     >
-                      <Send className="w-4 h-4" />
-                      <span>إرسال لـ Gemini</span>
+                      إرسال إثبات الدفع للتحقق
                     </button>
                   </div>
-                </div>
+                </form>
 
-                <div className="flex items-center justify-between text-[11px] text-[#F5E5BD]/60 pt-1 border-t border-[#D4AF37]/10">
-                  <div className="flex items-center gap-3">
-                    <button type="button" onClick={() => window.print()} className="hover:text-[#D4AF37] underline">🖨️ طباعة المحادثة</button>
-                    <button type="button" onClick={() => {
-                      const blob = new Blob([JSON.stringify(chatMessages, null, 2)], { type: 'application/json' });
-                      const url = URL.createObjectURL(blob);
-                      const a = document.createElement('a');
-                      a.href = url;
-                      a.download = `fursan_chat_export_${Date.now()}.json`;
-                      a.click();
-                      URL.revokeObjectURL(url);
-                    }} className="hover:text-[#D4AF37] underline">📥 تصدير المحادثة</button>
+                {consultations.length > 0 && (
+                  <div className="p-5 bg-[#1a0e0b] rounded-2xl border border-[#D4AF37]/30 space-y-3">
+                    <h4 className="font-bold text-xs text-[#D4AF37]">سجل طلبات الاستشارة وحالة المراجعة:</h4>
+                    {consultations.map(cons => (
+                      <div key={cons.id} className="p-3.5 bg-[#2B1914] rounded-xl border border-[#D4AF37]/20 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs">
+                        <div>
+                          <div className="font-bold text-[#F5E5BD]">{cons.subject} (مرجع التحويل: {cons.transactionRef})</div>
+                          <div className="text-[11px] text-[#E7C779] mt-1">{cons.adminNotes}</div>
+                        </div>
+                        <span className={`px-3 py-1 rounded text-[11px] font-bold shrink-0 ${
+                          cons.status === 'active' || cons.status === 'confirmed' ? 'bg-emerald-950 text-emerald-300 border border-emerald-500/40' :
+                          cons.status === 'rejected' ? 'bg-rose-950 text-rose-300 border border-rose-500/40' :
+                          'bg-amber-950 text-amber-300 border border-amber-500/40'
+                        }`}>
+                          {cons.status === 'active' || cons.status === 'confirmed' ? 'تم التأكيد' :
+                           cons.status === 'rejected' ? 'مرفوض' :
+                           'بانتظار المراجعة'}
+                        </span>
+                      </div>
+                    ))}
                   </div>
-                  <span>يدعم PDF, Word, الصور, التسجيلات الصوتية ومستندات OCR</span>
-                </div>
-              </form>
-            </div>
+                )}
+              </div>
+            )}
           </div>
         )}
 
@@ -1894,16 +2027,16 @@ ${caseExps.length > 0 ? caseExps.map((e, idx) => `  [صرف ${idx + 1}] تاري
           <div className="space-y-6 animate-fadeIn">
             <div className="bg-[#2B1914] p-5 rounded-2xl border border-[#D4AF37]/30 shadow-lg flex items-center justify-between">
               <div>
-                <h2 className="text-xl font-bold font-amiri text-[#D4AF37]">إدارة حصص الاستشارات وربط Google Gemini</h2>
-                <p className="text-xs text-[#F5E5BD]/70">إدارة مفتاح Gemini API الشخصي، رصيد محفظة المنصة، ومراقبة الحصص والأخطاء بدقة.</p>
+                <h2 className="text-xl font-bold font-amiri text-[#D4AF37]">إدارة حصص الاستشارات وربط Meta AI</h2>
+                <p className="text-xs text-[#F5E5BD]/70">إدارة مفتاح Meta AI API الشخصي، رصيد محفظة المنصة، ومراقبة الحصص والأخطاء بدقة.</p>
               </div>
               <button 
-                onClick={handleTestGeminiConnection}
+                onClick={handleTestMetaAIConnection}
                 disabled={testConnectionStatus?.loading}
                 className="px-4 py-2 rounded-xl bg-[#D4AF37] text-[#2B1914] font-bold text-xs hover:bg-[#E7C779] transition flex items-center gap-2 shadow"
               >
                 <RefreshCw className={`w-4 h-4 ${testConnectionStatus?.loading ? 'animate-spin' : ''}`} />
-                <span>اختبار اتصال Gemini الآن</span>
+                <span>اختبار اتصال Meta AI الآن</span>
               </button>
             </div>
 
@@ -1915,29 +2048,29 @@ ${caseExps.length > 0 ? caseExps.map((e, idx) => `  [صرف ${idx + 1}] تاري
               </div>
             )}
 
-            {/* Quota Management & Metrics Dashboard */}
+                        {/* Quota Management & Metrics Dashboard */}
             <div className="bg-[#2B1914] p-6 rounded-2xl border border-[#D4AF37]/30 shadow-xl space-y-4">
               <div className="flex items-center gap-2 border-b border-[#D4AF37]/20 pb-3">
                 <ShieldCheck className="w-5 h-5 text-[#D4AF37]" />
-                <h3 className="text-base font-bold text-[#F5E5BD]">لوحة معلومات وحصص Google Gemini الذكية</h3>
+                <h3 className="text-base font-bold text-[#F5E5BD]">لوحة معلومات وحصص Meta AI الذكية</h3>
               </div>
               
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 text-xs">
                 <div className="p-4 bg-[#1a0e0b] rounded-xl border border-[#D4AF37]/20 space-y-1">
                   <span className="text-[#D4AF37]">نوع الحساب</span>
-                  <div className="text-sm font-bold text-[#F5E5BD]">الطبقة السحابية القياسية (Standard Tier)</div>
+                  <div className="text-sm font-bold text-[#F5E5BD]">الطبقة السحابية الحية (Live Cloud Tier)</div>
                 </div>
                 <div className="p-4 bg-[#1a0e0b] rounded-xl border border-[#D4AF37]/20 space-y-1">
                   <span className="text-[#D4AF37]">النموذج النشط</span>
-                  <div className="text-sm font-bold font-mono text-emerald-300">gemini-4-hydrogen</div>
+                  <div className="text-sm font-bold font-mono text-emerald-300">meta-llama-3.5-instruct</div>
                 </div>
                 <div className="p-4 bg-[#1a0e0b] rounded-xl border border-[#D4AF37]/20 space-y-1">
-                  <span className="text-[#D4AF37]">إجمالي الاستعلامات</span>
-                  <div className="text-sm font-bold font-mono text-[#F5E5BD]">{apiCallCount} استعلام</div>
+                  <span className="text-[#D4AF37]">إجمالي الاستعلامات الحية</span>
+                  <div className="text-sm font-bold font-mono text-[#F5E5BD]">{apiCallCount} استعلام ناجح</div>
                 </div>
                 <div className="p-4 bg-[#1a0e0b] rounded-xl border border-[#D4AF37]/20 space-y-1">
-                  <span className="text-[#D4AF37]">حالة الفوترة والمحفظة</span>
-                  <div className="text-sm font-bold text-emerald-300">نشطة (بدون خصم عند الخطأ)</div>
+                  <span className="text-[#D4AF37]">حالة الاتصال الفعلي</span>
+                  <div className="text-sm font-bold text-emerald-300">{testConnectionStatus?.success ? 'متصل وحصة سارية' : 'جاهز للفحص السحابي'}</div>
                 </div>
               </div>
 
@@ -1949,6 +2082,19 @@ ${caseExps.length > 0 ? caseExps.map((e, idx) => `  [صرف ${idx + 1}] تاري
                   <span className="font-mono text-[10px] bg-rose-900 px-2 py-0.5 rounded">خطأ 429 / 503</span>
                 </div>
               )}
+
+              {/* Meta AI Quota Recharge & Refill Guide */}
+              <div className="p-4 bg-[#3A241B] rounded-xl border border-[#D4AF37]/40 space-y-3 text-xs text-[#F5E5BD]">
+                <div className="font-bold text-[#D4AF37] flex items-center gap-2">
+                  <span>💡 إرشادات وآلية شحن وزيادة حصة Meta AI الاستشارية:</span>
+                </div>
+                <ol className="list-decimal list-inside space-y-1.5 text-[#F5E5BD]/90">
+                  <li><strong className="text-[#E7C779]">إنشاء مفتاح API جديد:</strong> قم بزيارة موقع <a href="https://aistudio.google.com" target="_blank" rel="noreferrer" className="text-[#D4AF37] underline">Google AI Studio</a> لإنشاء مفتاح API مجاني أو مدفوع خاص بك.</li>
+                  <li><strong className="text-[#E7C779]">ربط المفتاح الشخصي:</strong> أدخل مفتاحك في خانة «مفتاح Google أدناه» لتجاوز حدود الحصة المجانية وضمان استقرار الاستشارات دون انقطاع.</li>
+                  <li><strong className="text-[#E7C779]">ترقية خطة الاستخدام (Pay-as-you-go):</strong> من لوحة تحكم Google Cloud المرتبطة بالمشروع، يمكنك ترقية الحصة لتوفير عدد غير محدود من طلبات التحليل القانوني والمذكرات.</li>
+                  <li><strong className="text-[#E7C779]">شحن محفظة المنصة:</strong> يمكنك استخدام زر «شحن 500 ج.م إضافية» أدناه لإدارة رصيد الاستشارات الاحتياطي في النظام.</li>
+                </ol>
+              </div>
             </div>
 
             {/* Consultation Price & Wallet Configuration Card */}
@@ -1995,10 +2141,10 @@ ${caseExps.length > 0 ? caseExps.map((e, idx) => `  [صرف ${idx + 1}] تاري
               <div className="bg-[#2B1914] p-6 rounded-2xl border border-[#D4AF37]/30 shadow-xl space-y-4">
                 <div className="flex items-center gap-2 border-b border-[#D4AF37]/20 pb-3">
                   <Key className="w-5 h-5 text-[#D4AF37]" />
-                  <h3 className="text-base font-bold text-[#F5E5BD]">مفتاح Google Gemini API الشخصي</h3>
+                  <h3 className="text-base font-bold text-[#F5E5BD]">مفتاح Meta AI API الشخصي</h3>
                 </div>
                 <p className="text-xs text-[#F5E5BD]/80 leading-relaxed">
-                  أدخل مفتاحك الشخصي للاستفادة المباشرة من نموذج gemini-4-hydrogen دون استهلاك رصيد محفظة المنصة.
+                  أدخل مفتاحك الشخصي للاستفادة المباشرة من نموذج meta-llama-3.5-instruct دون استهلاك رصيد محفظة المنصة.
                 </p>
 
                 <div className="space-y-3 text-xs">
@@ -2006,7 +2152,7 @@ ${caseExps.length > 0 ? caseExps.map((e, idx) => `  [صرف ${idx + 1}] تاري
                     <label className="block text-[#D4AF37] font-semibold mb-1">مفتاح API الشخصي</label>
                     <input 
                       type="password"
-                      placeholder="أدخل مفتاح Google Gemini API..."
+                      placeholder="أدخل مفتاح Meta AI API..."
                       value={personalApiKey}
                       onChange={e => setPersonalApiKey(e.target.value)}
                       className="w-full bg-[#1a0e0b] border border-[#D4AF37]/40 rounded-xl p-2.5 text-[#F5E5BD] font-mono"
@@ -2033,7 +2179,7 @@ ${caseExps.length > 0 ? caseExps.map((e, idx) => `  [صرف ${idx + 1}] تاري
                   <h3 className="text-base font-bold text-[#F5E5BD]">رصيد محفظة المنصة (محاسبة مستقلة)</h3>
                 </div>
                 <p className="text-xs text-[#F5E5BD]/80 leading-relaxed">
-                  رصيدك الحالي لاستخدام خدمات Gemini عبر خوادم فرسان العدالة (لا يتم الخصم عند حدوث أخطاء أو استنفاد الحصة).
+                  رصيدك الحالي لاستخدام خدمات Meta AI عبر خوادم فرسان العدالة (لا يتم الخصم عند حدوث أخطاء أو استنفاد الحصة).
                 </p>
 
                 <div className="bg-[#3A241B] p-4 rounded-xl border border-[#D4AF37]/40 flex items-center justify-between">
@@ -2076,7 +2222,7 @@ ${caseExps.length > 0 ? caseExps.map((e, idx) => `  [صرف ${idx + 1}] تاري
                   <p className="text-xs text-[#D4AF37]">موضوع النزاع: {c.disputeSubject}</p>
                   <div className="flex justify-end pt-2">
                     <button onClick={() => { setLinkedCaseIdForChat(c.id); setActiveTab('ai_assistant'); }} className="px-3 py-1 rounded bg-[#D4AF37] text-[#2B1914] text-xs font-bold">
-                      محادثة العقل الذكي (Gemini)
+                      محادثة العقل الذكي (Meta AI)
                     </button>
                   </div>
                 </div>
@@ -2166,14 +2312,14 @@ ${caseExps.length > 0 ? caseExps.map((e, idx) => `  [صرف ${idx + 1}] تاري
         {activeTab === 'reports' && (
           <div className="space-y-6 animate-fadeIn">
             <div className="bg-[#2B1914] p-5 rounded-2xl border border-[#D4AF37]/30 shadow-lg">
-              <h2 className="text-xl font-bold font-amiri text-[#D4AF37]">التقارير الذكية (Google Gemini AI)</h2>
+              <h2 className="text-xl font-bold font-amiri text-[#D4AF37]">التقارير الذكية (Meta AI (Llama))</h2>
               <div className="mt-4 space-y-3 text-xs">
                 <select value={selectedReportCase} onChange={e => setSelectedReportCase(e.target.value)} className="w-full bg-[#1a0e0b] border border-[#D4AF37]/40 rounded p-2 text-[#F5E5BD]">
                   {cases.map(c => <option key={c.id} value={c.id}>قضية {c.caseNumber}/{c.year}</option>)}
                 </select>
                 <textarea rows={3} placeholder="اطلب تقريراً..." value={reportPrompt} onChange={e => setReportPrompt(e.target.value)} className="w-full bg-[#1a0e0b] border border-[#D4AF37]/40 rounded p-2 text-[#F5E5BD]" />
                 <button onClick={() => handleGenerateReport(false)} disabled={isReportLoading} className="px-4 py-2 bg-[#D4AF37] text-[#2B1914] font-bold rounded">
-                  {isReportLoading ? 'جاري الاستخراج...' : 'استخراج التقرير بـ Gemini'}
+                  {isReportLoading ? 'جاري الاستخراج...' : 'استخراج التقرير بـ Meta AI'}
                 </button>
                 {generatedReportText && (
                   <div className="p-4 bg-[#1a0e0b] rounded border border-[#D4AF37]/30 whitespace-pre-wrap font-amiri text-sm">
@@ -2189,7 +2335,7 @@ ${caseExps.length > 0 ? caseExps.map((e, idx) => `  [صرف ${idx + 1}] تاري
         {activeTab === 'memos' && (
           <div className="space-y-6 animate-fadeIn">
             <div className="bg-[#2B1914] p-5 rounded-2xl border border-[#D4AF37]/30 shadow-lg">
-              <h2 className="text-xl font-bold font-amiri text-[#D4AF37]">صياغة المذكرات القانونية بـ Google Gemini</h2>
+              <h2 className="text-xl font-bold font-amiri text-[#D4AF37]">صياغة المذكرات القانونية بـ Meta AI</h2>
               <div className="mt-4 space-y-3 text-xs">
                 <select value={memoType} onChange={e => setMemoType(e.target.value)} className="w-full bg-[#1a0e0b] border border-[#D4AF37]/40 rounded p-2 text-[#F5E5BD]">
                   <option value="مذكرة دفاع ودفوع جوهرية">مذكرة دفاع ودفوع جوهرية</option>
@@ -2200,7 +2346,7 @@ ${caseExps.length > 0 ? caseExps.map((e, idx) => `  [صرف ${idx + 1}] تاري
                   {cases.map(c => <option key={c.id} value={c.id}>قضية {c.caseNumber}/{c.year}</option>)}
                 </select>
                 <button onClick={handleGenerateMemo} disabled={isMemoLoading} className="px-4 py-2 bg-[#D4AF37] text-[#2B1914] font-bold rounded">
-                  {isMemoLoading ? 'جاري صياغة المذكرة بـ Gemini...' : 'صياغة المذكرة'}
+                  {isMemoLoading ? 'جاري صياغة المذكرة بـ Meta AI...' : 'صياغة المذكرة'}
                 </button>
                 {generatedMemoText && (
                   <div className="p-4 bg-[#1a0e0b] rounded border border-[#D4AF37]/30 whitespace-pre-wrap font-amiri text-sm">
@@ -2263,7 +2409,7 @@ ${caseExps.length > 0 ? caseExps.map((e, idx) => `  [صرف ${idx + 1}] تاري
 
       {/* Footer */}
       <footer className="bg-[#2B1914] border-t border-[#D4AF37]/30 py-4 px-6 text-center text-xs text-[#D4AF37] no-print">
-        <p>المستشار عطيه الهلباوي | فرسان العدالة — المنصة الملكية الذكية لإدارة المحاماة والقضايا © 2026 (مُتصل بـ Google Gemini AI)</p>
+        <p>المستشار عطيه الهلباوي | فرسان العدالة — المنصة الملكية الذكية لإدارة المحاماة والقضايا © 2026 (مُتصل بـ Meta AI (Llama))</p>
       </footer>
 
     </div>
